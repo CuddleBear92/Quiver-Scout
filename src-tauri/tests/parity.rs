@@ -387,3 +387,46 @@ fn scale_snapshot_and_first_seen() {
         serde_json::to_vec(&snapshot).unwrap().len()
     );
 }
+
+#[test]
+fn portable_import_preserves_legacy_and_never_overwrites() {
+    use quiver_scout::store::import_portable_data;
+    let root = tempfile::tempdir().unwrap();
+    let legacy = root.path().join("legacy");
+    let target = root.path().join("Quiver-Scout-data");
+    let store = Store::open(legacy.clone()).unwrap();
+    // Leave a WAL transaction committed but not checkpointed.
+    let conn = store.conn().unwrap();
+    conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0; INSERT INTO seen VALUES ('old','2026-01-01');").unwrap();
+    let shared = root.path().join("shared.json");
+    let entries = br#"{"version":1,"decisions":{"a":{"list":"waiting","note":"legacy"}}}"#;
+    fs::write(&shared, entries).unwrap();
+    fs::write(legacy.join("settings.json"), serde_json::to_vec(&json!({"theme":"dark","decisions_path":shared})).unwrap()).unwrap();
+    let settings_before = fs::read(legacy.join("settings.json")).unwrap();
+    let db_before = fs::read(legacy.join("scout.db")).unwrap();
+    import_portable_data(&target, &legacy).unwrap();
+    let copied = Store::open(target.clone()).unwrap();
+    assert_eq!(copied.seen().unwrap()["old"], "2026-01-01");
+    assert_eq!(copied.entries("decisions").unwrap()["a"]["note"], "legacy");
+    assert_eq!(copied.settings().unwrap()["theme"], "dark");
+    assert_eq!(copied.settings().unwrap()["decisions_path"], "");
+    copied.save_entries("decisions", &Default::default()).unwrap();
+    import_portable_data(&target, &legacy).unwrap();
+    assert!(copied.entries("decisions").unwrap().is_empty());
+    assert_eq!(fs::read(&shared).unwrap(), entries.as_slice());
+    assert_eq!(fs::read(legacy.join("settings.json")).unwrap(), settings_before);
+    assert_eq!(fs::read(legacy.join("scout.db")).unwrap(), db_before);
+}
+
+#[test]
+fn portable_import_failure_is_not_partial() {
+    use quiver_scout::store::import_portable_data;
+    let root = tempfile::tempdir().unwrap();
+    let legacy = root.path().join("legacy");
+    let target = root.path().join("Quiver-Scout-data");
+    fs::create_dir(&legacy).unwrap();
+    fs::write(legacy.join("settings.json"), "invalid JSON").unwrap();
+    assert!(import_portable_data(&target, &legacy).is_err());
+    assert!(!target.exists());
+    assert_eq!(fs::read_to_string(legacy.join("settings.json")).unwrap(), "invalid JSON");
+}

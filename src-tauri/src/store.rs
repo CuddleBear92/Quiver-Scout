@@ -1,7 +1,7 @@
 use crate::model::*;
 use anyhow::{bail, Context, Result};
 use flate2::{read::ZlibDecoder, write::ZlibEncoder, Compression};
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection, DatabaseName, OpenFlags, OptionalExtension};
 use serde_json::{json, Value};
 use std::{
     fs,
@@ -11,14 +11,91 @@ use std::{
 };
 const FIELDS:&str="source,key,url,title,game,page,method,platform,author,added,released,version,pushed,slug,extra";
 
+fn app_data_root() -> PathBuf {
+    // Match the Python Windows app's APPDATA lookup (including redirected folders).
+    #[cfg(windows)]
+    if let Some(path) = std::env::var_os("APPDATA") {
+        return PathBuf::from(path);
+    }
+    dirs::data_dir().unwrap_or_else(|| PathBuf::from("."))
+}
+
+fn portable_dir(exe: &Path) -> Option<PathBuf> {
+    let parent = exe.parent()?;
+    parent.join("portable.flag").is_file().then(|| parent.join("Quiver-Scout-data"))
+}
+
+fn current_portable_dir() -> Option<PathBuf> {
+    if std::env::var_os("QUIVER_SCOUT_HOME").is_some() {
+        return None;
+    }
+    portable_dir(&std::env::current_exe().ok()?)
+}
+
 pub fn default_dir() -> PathBuf {
     if let Some(p) = std::env::var_os("QUIVER_SCOUT_HOME") {
         return PathBuf::from(p);
     }
-    dirs::data_dir()
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join("quiver-scout-testing")
+    current_portable_dir().unwrap_or_else(|| app_data_root().join("quiver-scout-testing"))
 }
+
+// Seed a new portable directory once, using an SQLite online backup rather than
+// copying a possibly incomplete main database while WAL data is outstanding.
+pub fn import_portable_data(target: &Path, legacy: &Path) -> Result<()> {
+    if target.exists() || !legacy.is_dir() {
+        return Ok(());
+    }
+    let parent = target.parent().context("Portable data folder has no parent")?;
+    let stage = tempfile::tempdir_in(parent)?;
+    let db = legacy.join("scout.db");
+    if db.exists() {
+        let source = Connection::open_with_flags(&db, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        source.busy_timeout(Duration::from_secs(5))?;
+        source.backup(DatabaseName::Main, stage.path().join("scout.db"), None)?;
+    }
+    for name in ["settings.json", "decisions.json", "taken-down.json", "tokens.json",
+        "snapshot.json", "seen.json", "blacklist.json", "cache/playported.json", "cache/unbaked.json"] {
+        let source = legacy.join(name);
+        if source.is_file() {
+            let destination = stage.path().join(name);
+            fs::create_dir_all(destination.parent().unwrap())?;
+            fs::copy(source, destination)?;
+        }
+    }
+    // Keep custom shared lists private to the preview; never write into the
+    // original/shared files when testing the new client.
+    let settings_file = stage.path().join("settings.json");
+    if settings_file.exists() {
+        let mut settings = read_json(&settings_file)?;
+        if !settings.is_object() {
+            bail!("Legacy settings.json is not a JSON object");
+        }
+        for (key, name) in [("decisions_path", "decisions.json"), ("taken_down_path", "taken-down.json"), ("blacklist_path", "blacklist.json")] {
+            let configured = s(&settings[key]);
+            if !configured.is_empty() {
+                let source = legacy.join(configured);
+                if source.is_file() {
+                    fs::copy(source, stage.path().join(name))?;
+                }
+                settings[key] = json!("");
+            }
+        }
+        write_json(&settings_file, &settings)?;
+    }
+    let staged = Store::open(stage.path().to_path_buf())?;
+    let check: String = staged.conn()?.query_row("PRAGMA quick_check", [], |row| row.get(0))?;
+    if check != "ok" {
+        bail!("Legacy data failed SQLite quick_check: {check}");
+    }
+    // A failed migration leaves neither a partial data directory nor an
+    // updated source. Never replace an existing portable data directory.
+    if target.exists() {
+        bail!("Portable data appeared during migration; restart to use it");
+    }
+    fs::rename(stage.path(), target)?;
+    Ok(())
+}
+
 pub fn read_json(path: &Path) -> Result<Value> {
     match fs::read(path) {
         Ok(bytes) => serde_json::from_slice(&bytes)
@@ -57,6 +134,13 @@ pub struct Store {
 }
 impl Store {
     pub fn open(dir: PathBuf) -> Result<Self> {
+        if !dir.exists() && current_portable_dir().as_ref() == Some(&dir) {
+            let root = app_data_root();
+            let legacy = root.join("quiver-scout");
+            let source = if legacy.is_dir() { legacy } else { root.join("quiver-scout-testing") };
+            import_portable_data(&dir, &source)
+                .with_context(|| format!("Could not migrate data from {} to {}", source.display(), dir.display()))?;
+        }
         fs::create_dir_all(&dir)?;
         let new = !dir.join("scout.db").exists();
         let me = Self { dir };

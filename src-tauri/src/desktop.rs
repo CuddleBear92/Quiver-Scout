@@ -213,17 +213,30 @@ async fn scout_call(
     .map_err(|e| e.to_string())?
 }
 pub fn run(dir: PathBuf) -> Result<()> {
-    let state = AppState {
-        store: Store::open(dir)?,
-        busy: Arc::new(AtomicBool::new(false)),
-    };
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .manage(state)
+        .setup(move |app| {
+            match Store::open(dir) {
+                Ok(store) => {
+                    app.manage(AppState { store, busy: Arc::new(AtomicBool::new(false)) });
+                }
+                Err(error) => {
+                    if let Some(window) = app.get_webview_window("main") {
+                        let _ = window.hide();
+                    }
+                    let handle = app.handle().clone();
+                    app.dialog().message(format!("{error:#}"))
+                        .title("Quiver Scout could not open its data")
+                        .kind(tauri_plugin_dialog::MessageDialogKind::Error)
+                        .show(move |_| handle.exit(1));
+                }
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![scout_call])
         .run(tauri::generate_context!())?;
     Ok(())

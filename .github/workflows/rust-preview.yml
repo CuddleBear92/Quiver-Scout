@@ -73,6 +73,42 @@ jobs:
           "$bin" --version
           "$bin" --data-dir "$RUNNER_TEMP/quiver-cli-smoke" export decisions "$RUNNER_TEMP/decisions.json"
           test -s "$RUNNER_TEMP/decisions.json"
+      - name: Prepare and smoke-test portable Windows executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $portable = Join-Path $PWD 'portable'
+          New-Item -ItemType Directory $portable | Out-Null
+          Copy-Item 'src-tauri/target/release/quiver-scout.exe' "$portable/Quiver Scout.exe"
+          Copy-Item 'src-tauri/target/release/quiver-scout-cli.exe' "$portable/quiver-scout-cli.exe"
+          New-Item -ItemType File "$portable/portable.flag" | Out-Null
+          Copy-Item 'docs/portable-preview.txt' "$portable/README.txt"
+          # Test the exact packaged desktop EXE, using disposable legacy AppData.
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'quiver-legacy-appdata'
+          $legacy = Join-Path $env:APPDATA 'quiver-scout'
+          python -c "from quiver_scout.store import Store; import os; s=Store(); s.db.execute('INSERT INTO seen VALUES (?,?)',('legacy-title','2026-01-01')); s.db.commit(); s.db.close()"
+          if ($LASTEXITCODE -ne 0) { throw 'Legacy fixture creation failed' }
+          $before = (Get-FileHash "$legacy/scout.db").Hash
+          Set-Content -Encoding ascii "$legacy/decisions.json" '{"version":1,"decisions":{"legacy-title":{"list":"waiting","note":"migration smoke test"}}}'
+          $output = Join-Path $env:RUNNER_TEMP 'portable-decisions.json'
+          $process = Start-Process -FilePath "$portable/Quiver Scout.exe" -ArgumentList @('export', 'decisions', ('"' + $output + '"')) -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Portable EXE failed: $($process.ExitCode)" }
+          $data = Join-Path $portable 'Quiver-Scout-data'
+          if (!(Test-Path "$data/scout.db")) { throw 'Portable database missing' }
+          if ((Get-FileHash "$legacy/scout.db").Hash -ne $before) { throw 'Legacy database changed' }
+          if ((Get-Content -Raw $output | ConvertFrom-Json).decisions.'legacy-title'.note -ne 'migration smoke test') { throw 'Legacy decisions missing' }
+          python -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); assert c.execute('SELECT first_seen FROM seen WHERE key=?',('legacy-title',)).fetchone()==('2026-01-01',)" "$data/scout.db"
+          if ($LASTEXITCODE -ne 0) { throw 'Legacy database contents missing' }
+          # Ensure fixtures and migrated test data are never included in the artifact.
+          Remove-Item -Recurse -Force $data
+      - name: Portable Windows test package
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Quiver-Scout-Rust-Windows-portable-preview-2
+          if-no-files-found: error
+          path: portable/*
       - name: Test package
         uses: actions/upload-artifact@v4
         with:

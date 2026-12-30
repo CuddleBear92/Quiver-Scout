@@ -13,14 +13,23 @@ Install Rust/Tauri's native prerequisites. From the repository root:
 npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri build
 cargo test --manifest-path src-tauri/Cargo.toml --no-default-features --locked --tests
 ```
-The branch-only Rust preview workflow uploads Windows NSIS and Linux desktop packages
+The branch-only Rust preview workflow uploads a standalone Windows portable ZIP, Windows NSIS and Linux desktop packages
 and the standalone command-line executable, without publishing releases or changing
 the legacy updater feed. The built-in updater is channel-isolated and intentionally
 manual for unsigned preview artifacts (see [rust-updates.md](rust-updates.md)).
 
 ## Data and testing
 
-The default data folder is `quiver-scout-testing` under your platform's user-data directory.
+Installed previews use `quiver-scout-testing` under your platform's user-data directory.
+The Windows portable artifact includes `portable.flag`, which places Scout's data
+in `Quiver-Scout-data` beside the executable. On first launch with no existing
+portable data, it copies the original `%APPDATA%\quiver-scout` database using a
+verified SQLite backup, settings, tokens, decisions and taken-down lists. If the
+legacy folder is absent, it tries the Preview 1 data folder. Custom shared lists
+are copied locally to keep the original lists untouched. Close the old app before
+launching the portable preview. The portable directory must be writable; never share
+the populated data folder. Existing portable data is not overwritten.
+See [portable-preview.txt](portable-preview.txt).
 The new application uses the existing SQLite layout, compressed cache format, decisions,
 taken-down lists, and settings schema. Test with disposable data or import copies of the
 shared JSON files. A supplied `QUIVER_SCOUT_HOME` or `--data-dir` opens that specific
