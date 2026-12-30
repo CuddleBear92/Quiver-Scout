@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Quiver Scout</title>
+    <link rel="icon" href="icon.png" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img src="icon.png" width="34" height="34" alt="" />
+        <div>
+          <strong>QUIVER <span>SCOUT</span></strong
+          ><small>Catalog maintainer</small>
+        </div>
+      </div>
+      <nav class="menus" aria-label="Application menu">
+        <button id="file-menu" aria-haspopup="menu">File ▾</button>
+        <button id="view-menu" aria-haspopup="menu">View ▾</button>
+        <button id="help-menu" aria-haspopup="menu">Help ▾</button>
+      </nav>
+      <div class="top-status">
+        <button class="quiet update-chip" id="update-chip" hidden></button>
+        <button class="quiet" id="version">Version</button>
+        <button id="settings-btn" title="Settings" aria-label="Settings">⚙ Settings</button>
+      </div>
+    </header>
+    <div class="workspace">
+      <aside class="sidebar">
+        <div class="sidebar-title">CATALOG</div>
+        <nav id="tabs" aria-label="Catalog views"></nav>
+        <div class="side-bottom">
+          <span id="sync-dot" class="dot"></span><span id="sync-label">Loading cache…</span>
+        </div>
+      </aside>
+      <main>
+        <section class="heading">
+          <div>
+            <h1 id="view-title">Missing</h1>
+            <p id="view-description">Projects not yet listed in Quiver</p>
+          </div>
+          <div class="toolbar">
+            <span id="updated" class="muted"></span>
+            <button id="refresh-btn" class="primary" title="Refresh (F5)">↻ Refresh</button>
+            <button id="refresh-options" class="split" aria-label="Refresh options">▾</button>
+          </div>
+        </section>
+        <div id="progress-area" hidden>
+          <progress id="progress"></progress><span id="progress-text" role="status"></span>
+        </div>
+        <section class="filters" id="filters">
+          <label class="search"
+            ><span>⌕</span
+            ><input
+              type="search"
+              id="search"
+              placeholder="Search titles, sites, notes…"
+              aria-label="Search"
+            /><kbd>Ctrl F</kbd></label
+          >
+          <div class="site-filters" id="site-filters">
+            <button id="source-filter" aria-haspopup="menu">All sites ▾</button>
+            <button id="platform-filter" aria-haspopup="menu">All platforms ▾</button>
+            <button id="system-filter" aria-haspopup="menu">All systems ▾</button>
+            <label class="check"><input id="new-filter" type="checkbox" /> New</label>
+            <label class="check"><input id="release-filter" type="checkbox" /> Has release</label>
+            <label class="check"><input id="app-filter" type="checkbox" /> Hide apps in Quiver</label>
+            <label class="check"><input id="multi-filter" type="checkbox" /> 2+ sites</label>
+          </div>
+          <button id="columns-btn" aria-haspopup="menu" title="Choose columns">☷ Columns</button>
+          <button id="clear-filters" class="quiet" title="Reset all filters">Clear</button>
+        </section>
+        <section id="twitter-panel" hidden>
+          <div class="accountbar">
+            <strong>Followed accounts</strong
+            ><input id="add-account" placeholder="@name or profile URL" aria-label="X account" /><button
+              id="add-account-btn"
+            >
+              Add</button
+            ><button id="all-accounts-btn">All accounts</button><span class="muted" id="account-count"></span>
+          </div>
+          <div id="accounts-table" class="grid-host"></div>
+          <div class="accountbar">
+            <strong id="posts-label">Posts of every account</strong
+            ><small class="muted">Read through FxTwitter on refresh.</small>
+          </div>
+        </section>
+        <div id="project-table" class="grid-host" tabindex="0" aria-label="Project list"></div>
+        <section id="log-panel" hidden aria-label="Activity log"><pre id="logs"></pre></section>
+        <section id="details" hidden aria-label="Selection details"></section>
+        <section id="actions">
+          <div class="action-buttons">
+            <button id="open-repo" title="Enter">Repository</button
+            ><button id="open-pages" title="Ctrl+Enter">Listing pages</button>
+            <button id="open-quiver" title="Q">Open in Quiver</button
+            ><button id="copy-urls" title="Ctrl+C">Copy URLs</button>
+            <button id="wait-selected" title="W">Wait…</button
+            ><button id="link-selected" title="L">Mark in Quiver…</button>
+            <button id="blacklist-selected" class="danger-text" title="Delete">Blacklist…</button
+            ><button id="clear-selected" title="Backspace">Back to list</button>
+          </div>
+          <div class="selection-status" id="selected-summary"></div>
+        </section>
+      </main>
+    </div>
+    <footer>
+      <span id="status-line" role="status">Starting Quiver Scout…</span><span id="global-counts"></span>
+    </footer>
+    <div id="menu-layer" class="popup" role="menu" hidden></div>
+    <dialog id="modal">
+      <form id="modal-form">
+        <div class="modal-heading">
+          <h2 id="modal-title"></h2>
+          <button id="dialog-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div id="modal-body"></div>
+        <div id="modal-footer"></div>
+      </form>
+    </dialog>
+  </body>
+</html>

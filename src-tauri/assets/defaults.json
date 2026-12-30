@@ -1,0 +1,26 @@
+{
+  "sources": {
+    "recomplauncher": true,
+    "decompbuddy": true,
+    "unbaked": true,
+    "playported": true,
+    "osgameclones": true,
+    "clonedgames": true,
+    "trilarion": true,
+    "twitter": true
+  },
+  "twitter_accounts": [
+    "TheEmporium83"
+  ],
+  "include_clones": false,
+  "unbaked_full_scan": false,
+  "quiver_csv": "",
+  "decisions_path": "",
+  "taken_down_path": "",
+  "check_links": true,
+  "check_updates": true,
+  "skip_build": 0,
+  "your_name": "",
+  "theme": "system",
+  "hidden_columns": {}
+}
