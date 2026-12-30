@@ -1,8 +1,10 @@
 name: Build and release Rust/Tauri
 on:
   push:
-    branches: ["main", "dot/rust-tauri-rewrite"]
+    branches: ["main"]
     paths-ignore: ["docs/**", "**.md"]
+  pull_request:
+    branches: ["main"]
   workflow_dispatch:
 permissions:
   contents: read
