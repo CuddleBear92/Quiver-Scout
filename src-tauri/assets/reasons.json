@@ -1,0 +1,21 @@
+{
+  "waiting": {
+    "host": "Quiver must support its site first",
+    "source": "No source code yet",
+    "release": "No release file yet",
+    "other": "Other"
+  },
+  "blacklist": {
+    "launcher": "Part of a launcher",
+    "official": "Decent official PC port available",
+    "quality": "Low quality",
+    "banned": "Banned creator",
+    "decomp": "Decomp only, not a port",
+    "piracy": "Needs pirated or bundled game files",
+    "duplicate": "Fork or duplicate of another project",
+    "notgame": "Not a game (engine, library, tool)",
+    "abandoned": "Abandoned, never released",
+    "unsafe": "Unsafe (malware or suspicious files)",
+    "other": "Other"
+  }
+}

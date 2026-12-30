@@ -1,0 +1,18 @@
+Quiver Scout (Windows portable)
+
+Extract the whole ZIP to a writable folder. Close the old Quiver Scout, then
+run Quiver Scout.exe. Keep portable.flag beside the executable.
+
+On the first launch, the application creates Quiver-Scout-data next to the EXE
+and migrates your existing %APPDATA%\quiver-scout data, without editing the old
+database. If the legacy folder is absent, it tries quiver-scout-testing.
+Existing portable data is never overwritten. Close both apps before copying the
+portable data folder. User-set shared decision/taken-down lists are copied into
+local data, not edited in place; configure sharing again if desired. Tokens
+and settings are private: do not distribute your populated data folder.
+
+Windows WebView2 is required. Browser cache and window-placement metadata may
+still use Windows AppData. This release checks for newer Rust versions, but does not auto-install updates.
+To update, keep portable.flag and Quiver-Scout-data, and replace the EXE.
+
+QUIVER_SCOUT_HOME or --data-dir DIR overrides the portable data location.

@@ -1,0 +1,468 @@
+{
+  "recomp": [
+    {
+      "source": "recomplauncher",
+      "url": "https://github.com/Zelda64Recomp/Zelda64Recomp",
+      "title": "Zelda 64: Recompiled",
+      "game": "The Legend of Zelda: Majora's Mask",
+      "page": "https://recomplauncher.com/game/zelda64recomp",
+      "method": "",
+      "platform": "n64",
+      "author": "Zelda64Recomp",
+      "added": "2026-10-26",
+      "released": "2025-08-27",
+      "version": "v1.2.2",
+      "pushed": "",
+      "slug": "zelda64recomp",
+      "extra": {
+        "stars": 7738,
+        "downloads": 402541,
+        "players": 533,
+        "releases": 7,
+        "first": "2024-05-10",
+        "score": 99,
+        "reports": 98,
+        "runs_on": "windows, linux, macos"
+      },
+      "key": "github.com/zelda64recomp/zelda64recomp"
+    },
+    {
+      "source": "recomplauncher",
+      "url": "https://github.com/hk21x/007eon-recomp",
+      "title": "007: Everything or Nothing - XBE Recomp",
+      "game": "007: Everything or Nothing",
+      "page": "https://recomplauncher.com/game/007eon-recomp",
+      "method": "",
+      "platform": "xbox",
+      "author": "hk21x",
+      "added": "2026-10-30",
+      "released": "2026-11-15",
+      "version": "v1.3.2",
+      "pushed": "",
+      "slug": "007eon-recomp",
+      "extra": {
+        "stars": 109,
+        "downloads": 10204,
+        "players": 110,
+        "releases": 8,
+        "first": "2026-10-26",
+        "runs_on": "windows"
+      },
+      "key": "github.com/hk21x/007eon-recomp"
+    },
+    {
+      "source": "recomplauncher",
+      "url": "https://gitlab.com/engage-pc-recomp/engage-pc-recomp",
+      "title": "Fire Emblem Engage Recomp",
+      "game": "Fire Emblem Engage",
+      "page": "https://recomplauncher.com/game/engage-pc-recomp",
+      "method": "",
+      "platform": "switch",
+      "author": "engage-pc-recomp",
+      "added": "2026-11-05",
+      "released": "2026-11-04",
+      "version": "engage-v0.1.0-alpha.6",
+      "pushed": "",
+      "slug": "engage-pc-recomp",
+      "extra": {
+        "stars": 27,
+        "players": 70,
+        "releases": 5,
+        "first": "2026-11-02",
+        "runs_on": "windows"
+      },
+      "key": "gitlab.com/engage-pc-recomp/engage-pc-recomp"
+    }
+  ],
+  "buddy": [
+    {
+      "source": "decompbuddy",
+      "url": "https://github.com/HarbourMasters/2ship2harkinian",
+      "title": "2 Ship 2 Harkinian",
+      "game": "The Legend of Zelda: Majora’s Mask",
+      "page": "https://decompbuddy.com/games/the-legend-of-zelda-majora-s-mask-nintendo-64",
+      "method": "",
+      "platform": "Nintendo 64",
+      "author": "HarbourMasters",
+      "added": "2026-09-13",
+      "released": "2026-08-25",
+      "version": "5.0.1",
+      "pushed": "2026-09-18",
+      "slug": "the-legend-of-zelda-majora-s-mask-nintendo-64",
+      "extra": {
+        "stars": 2495,
+        "downloads": 758083,
+        "builds": "Windows, Linux, macOS",
+        "via": "portsdr"
+      },
+      "key": "github.com/harbourmasters/2ship2harkinian"
+    },
+    {
+      "source": "decompbuddy",
+      "url": "https://gitlab.com/ethan4love/psx-recomp-port",
+      "title": "Digimon World — Recompiled",
+      "game": "Digimon World",
+      "page": "https://decompbuddy.com/games/digimon-world-playstation",
+      "method": "",
+      "platform": "PlayStation",
+      "author": "ethan4love",
+      "added": "2026-09-13",
+      "released": "2026-09-04",
+      "version": "v0.3.5",
+      "pushed": "2026-09-16",
+      "slug": "digimon-world-playstation",
+      "extra": {
+        "builds": "Windows",
+        "via": "portsdr, list:https://tanookistudios.com/decomp-buddy/gitlab.json"
+      },
+      "key": "gitlab.com/ethan4love/psx-recomp-port"
+    },
+    {
+      "source": "decompbuddy",
+      "url": "https://github.com/cyxx/bermuda",
+      "title": "bermuda",
+      "game": "Bermuda Syndrome",
+      "page": "https://decompbuddy.com/games/bermuda-syndrome-ibm-pc-ms-dos",
+      "method": "",
+      "platform": "IBM PC (MS-DOS)",
+      "author": "cyxx",
+      "added": "2026-10-05",
+      "released": "",
+      "version": "",
+      "pushed": "2020-05-29",
+      "slug": "bermuda-syndrome-ibm-pc-ms-dos",
+      "extra": {
+        "stars": 28,
+        "builds": "Windows",
+        "archived": true,
+        "via": "finds"
+      },
+      "key": "github.com/cyxx/bermuda"
+    },
+    {
+      "source": "decompbuddy",
+      "url": "https://git.magicbean.dev/MagicBeanDev/Longshot",
+      "title": "Longshot",
+      "game": "The Legend of Zelda: Ocarina of Time Switch 2 Edition (Longshot)",
+      "page": "https://decompbuddy.com/games/the-legend-of-zelda-ocarina-of-time-switch-2-edition-longshot-nintendo-switch-2",
+      "method": "",
+      "platform": "Nintendo Switch 2",
+      "author": "MagicBeanDev",
+      "added": "2026-11-18",
+      "released": "",
+      "version": "v3.0.0",
+      "pushed": "2026-11-17",
+      "slug": "the-legend-of-zelda-ocarina-of-time-switch-2-edition-longshot-nintendo-switch-2",
+      "extra": {
+        "builds": "Linux, Windows",
+        "via": "list:https://tanookistudios.com/decomp-buddy/magicbean.json"
+      },
+      "key": "git.magicbean.dev/magicbeandev/longshot"
+    }
+  ],
+  "unbaked": [
+    {
+      "source": "unbaked",
+      "url": "https://github.com/judooochp/Passage_Android",
+      "title": "Passage for Android",
+      "game": "Passage",
+      "page": "https://unbaked.games/games/passage/",
+      "method": "Source port",
+      "platform": "PC",
+      "author": "",
+      "added": "2026-11-17",
+      "released": "",
+      "version": "",
+      "pushed": "",
+      "slug": "passage",
+      "extra": {},
+      "key": "github.com/judooochp/passage_android"
+    },
+    {
+      "source": "unbaked",
+      "url": "https://github.com/thekojac304/unreal2-recompiled",
+      "title": "Unreal II Recompiled (Unreal II Enhanced)",
+      "game": "Unreal II: The Awakening",
+      "page": "https://unbaked.games/games/unreal-ii-the-awakening/",
+      "method": "Static recomp",
+      "platform": "PC",
+      "author": "",
+      "added": "2026-11-17",
+      "released": "",
+      "version": "",
+      "pushed": "",
+      "slug": "unreal-ii-the-awakening",
+      "extra": {},
+      "key": "github.com/thekojac304/unreal2-recompiled"
+    },
+    {
+      "source": "unbaked",
+      "url": "https://github.com/sp00nznet/tribes2-recomp",
+      "title": "Tribes 2 Static Recompilation",
+      "game": "Tribes 2",
+      "page": "https://unbaked.games/games/tribes-2/",
+      "method": "Static recomp",
+      "platform": "PC",
+      "author": "",
+      "added": "2026-11-17",
+      "released": "",
+      "version": "",
+      "pushed": "",
+      "slug": "tribes-2",
+      "extra": {},
+      "key": "github.com/sp00nznet/tribes2-recomp"
+    }
+  ],
+  "port": {
+    "url": "https://github.com/Eggscantfly/robox-recompiled",
+    "title": "robox-recompiled",
+    "game": "Robox",
+    "platform": "Wii",
+    "method": "Recomp",
+    "author": "Eggscantfly",
+    "added": "2026-11-19",
+    "slug": "2177"
+  },
+  "port_site": {
+    "url": "https://t3hd0gg.com/project-r/",
+    "title": "Project R",
+    "game": "San Francisco Rush: The Rock Alcatraz Edition",
+    "platform": "Arcade",
+    "method": "Decomp",
+    "author": "",
+    "added": "2026-10-19",
+    "slug": "1"
+  },
+  "port_sitemap": {
+    "https://playported.com/ports/1-san-francisco-rush-the-rock-alcatraz-edition/": "2026-10-19T01:34:56Z",
+    "https://playported.com/ports/2-san-francisco-rush-2049/": "2026-10-14T23:25:44Z",
+    "https://playported.com/ports/3-the-legend-of-zelda/": "2026-10-27T13:09:33Z"
+  },
+  "clone_eduke": {
+    "url": "https://voidpoint.io/terminx/eduke32",
+    "title": "EDuke32",
+    "game": "Duke Nukem 3D",
+    "method": "Clone",
+    "clone": true,
+    "slug": "eduke32"
+  },
+  "clone_redriver": {
+    "url": "https://github.com/OpenDriver2/REDRIVER2",
+    "title": "REDRIVER2",
+    "game": "Driver 2",
+    "method": "Decomp",
+    "clone": false,
+    "slug": "redriver2"
+  },
+  "osgame": [
+    {
+      "source": "osgameclones",
+      "url": "https://github.com/mstan/MetroidNESRecomp",
+      "title": "MetroidNESRecomp",
+      "game": "Metroid",
+      "page": "https://osgameclones.com/metroid",
+      "method": "Remake",
+      "platform": "Arcade, Game Boy, NES",
+      "author": "",
+      "added": "",
+      "released": "",
+      "version": "",
+      "pushed": "",
+      "slug": "MetroidNESRecomp",
+      "extra": {
+        "updated": "2026-10-21"
+      },
+      "key": "github.com/mstan/metroidnesrecomp"
+    },
+    {
+      "source": "osgameclones",
+      "url": "https://github.com/nmikstas/metroid-disassembly",
+      "title": "Metroid Disassembly",
+      "game": "Metroid",
+      "page": "https://osgameclones.com/metroid",
+      "method": "Remake",
+      "platform": "Arcade, Game Boy, NES",
+      "author": "",
+      "added": "",
+      "released": "",
+      "version": "",
+      "pushed": "",
+      "slug": "Metroid Disassembly",
+      "extra": {
+        "updated": "2026-02-28"
+      },
+      "key": "github.com/nmikstas/metroid-disassembly"
+    },
+    {
+      "source": "osgameclones",
+      "url": "https://github.com/aged99oow/metroid",
+      "title": "MiniMetroid",
+      "game": "Metroid",
+      "page": "https://osgameclones.com/metroid",
+      "method": "Remake",
+      "platform": "Arcade, Game Boy, NES",
+      "author": "",
+      "added": "",
+      "released": "",
+      "version": "",
+      "pushed": "",
+      "slug": "MiniMetroid",
+      "extra": {
+        "updated": "2026-02-24"
+      },
+      "key": "github.com/aged99oow/metroid"
+    },
+    {
+      "source": "osgameclones",
+      "url": "https://tifreakware.net/lachprog/metroid.htm",
+      "title": "Metroid 68K",
+      "game": "Metroid",
+      "page": "https://osgameclones.com/metroid",
+      "method": "Remake",
+      "platform": "Arcade, Game Boy, NES",
+      "author": "",
+      "added": "",
+      "released": "",
+      "version": "",
+      "pushed": "",
+      "slug": "Metroid 68K",
+      "extra": {
+        "updated": "2026-01-19"
+      },
+      "key": "tifreakware.net/lachprog/metroid.htm"
+    },
+    {
+      "source": "osgameclones",
+      "url": "https://github.com/ZaneDubya/MetroidMMC3",
+      "title": "Metroid for MMC3",
+      "game": "Metroid",
+      "page": "https://osgameclones.com/metroid",
+      "method": "Remake",
+      "platform": "Arcade, Game Boy, NES",
+      "author": "",
+      "added": "",
+      "released": "",
+      "version": "",
+      "pushed": "",
+      "slug": "Metroid for MMC3",
+      "extra": {
+        "updated": "2025-10-06"
+      },
+      "key": "github.com/zanedubya/metroidmmc3"
+    },
+    {
+      "source": "osgameclones",
+      "url": "https://ticalc.org/archives/files/fileinfo/304/30409.html",
+      "title": "Seven Tiles",
+      "game": "7 Colors",
+      "page": "https://osgameclones.com/7-colors",
+      "method": "Clone",
+      "platform": "Amiga, DOS, PC-98",
+      "author": "",
+      "added": "",
+      "released": "",
+      "version": "",
+      "pushed": "",
+      "slug": "Seven Tiles",
+      "extra": {
+        "clone": true
+      },
+      "key": "ticalc.org/archives/files/fileinfo/304/30409.html"
+    }
+  ],
+  "trilarion": [
+    {
+      "source": "trilarion",
+      "url": "https://svn.code.sf.net/p/d2x-xl/code",
+      "title": "D2X-XL",
+      "game": "Descent; Descent II",
+      "page": "https://trilarion.github.io/opensourcegames/games/D.html#d2x-xl",
+      "method": "Remake",
+      "platform": "",
+      "author": "",
+      "added": "",
+      "released": "",
+      "version": "",
+      "pushed": "",
+      "slug": "d2x-xl",
+      "extra": {
+        "state": "mature",
+        "runs_on": "Windows, Linux, macOS"
+      },
+      "key": "svn.code.sf.net/p/d2x-xl/code"
+    },
+    {
+      "source": "trilarion",
+      "url": "https://github.com/Interkarma/daggerfall-unity",
+      "title": "Daggerfall Unity",
+      "game": "The Elder Scrolls II: Daggerfall",
+      "page": "https://trilarion.github.io/opensourcegames/games/D.html#daggerfall_unity",
+      "method": "Remake",
+      "platform": "",
+      "author": "",
+      "added": "",
+      "released": "",
+      "version": "",
+      "pushed": "",
+      "slug": "daggerfall_unity",
+      "extra": {
+        "state": "mature, active",
+        "runs_on": "Windows, Linux, macOS"
+      },
+      "key": "github.com/interkarma/daggerfall-unity"
+    }
+  ],
+  "twitter": [
+    {
+      "id": "2125362695352553882",
+      "url": "https://x.com/TheEmporium83/status/2125362695352553882",
+      "account": "TheEmporium83",
+      "date": "2026-11-24",
+      "time": "2026-11-24 22:55",
+      "text": "⚔️ YAKUZA: KENZAN! gets a native Windows and Linux recompilation with English translation, 4K resolution and 120 FPS! 🔥",
+      "game": "Yakuza: Kenzan!",
+      "method": "Recomp",
+      "runs_on": "PC, Linux",
+      "links": [
+        "https://github.com/IvanBarbosaFilho/Yakuza-Kenzan-Recomp",
+        "https://thegamingemporium.com"
+      ],
+      "likes": 1,
+      "views": 12
+    },
+    {
+      "id": "2125361725193003484",
+      "url": "https://x.com/TheEmporium83/status/2125361725193003484",
+      "account": "TheEmporium83",
+      "date": "2026-11-24",
+      "time": "2026-11-24 22:51",
+      "text": "⚔️ FIRE EMBLEM WARRIORS gets a native Windows and Linux recompilation with dedicated Steam Deck optimisations! 🔥",
+      "game": "Fire Emblem Warriors",
+      "method": "Recomp",
+      "runs_on": "PC, Linux",
+      "links": [
+        "https://github.com/Azzulin/FEW-Recomp",
+        "https://thegamingemporium.com"
+      ],
+      "likes": 0,
+      "views": 24
+    },
+    {
+      "id": "2125361318689419620",
+      "url": "https://x.com/TheEmporium83/status/2125361318689419620",
+      "account": "TheEmporium83",
+      "date": "2026-11-24",
+      "time": "2026-11-24 22:50",
+      "text": "🔥 POKÉMON LEGENDS: ARCEUS gets a native PC recompilation with 120 FPS support and ultrawide enhancements!",
+      "game": "Pokémon Legends: Arceus",
+      "method": "Recomp",
+      "runs_on": "PC",
+      "links": [
+        "https://github.com/CarlosExabyte/Arceuszada",
+        "https://thegamingemporium.com"
+      ],
+      "likes": 0,
+      "views": 15
+    }
+  ]
+}

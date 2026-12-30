@@ -8,3 +8,7 @@ dist/
 !tests/fixtures/*.csv
 tokens.json
 *.spec
+
+# Rust/Tauri local outputs
+src-tauri/target/
+ui/node_modules/
