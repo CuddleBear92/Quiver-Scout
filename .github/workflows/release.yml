@@ -66,7 +66,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev xvfb
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev xvfb xdotool dbus-x11
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
@@ -142,13 +142,28 @@ jobs:
           dir="$RUNNER_TEMP/quiver-desktop-smoke"
           mkdir -p "$dir"
           printf '{"check_updates":false}' > "$dir/settings.json"
-          set +e
-          xvfb-run -a timeout 12s src-tauri/target/release/quiver-scout --data-dir "$dir" > "$RUNNER_TEMP/scout-desktop.log" 2>&1
-          code=$?
-          set -e
-          cat "$RUNNER_TEMP/scout-desktop.log"
-          test "$code" -eq 124
-          test -s "$dir/scout.db"
+          export GDK_BACKEND=x11 NO_AT_BRIDGE=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 LIBGL_ALWAYS_SOFTWARE=1
+          # Give the real WebKit window and data initialization time to appear;
+          # verify readiness instead of assuming timeout's exit code.
+          cat > "$RUNNER_TEMP/scout-desktop-smoke.sh" <<'SH'
+            log="$RUNNER_TEMP/scout-desktop.log"
+            "$1" --data-dir "$2" > "$log" 2>&1 &
+            pid=$!
+            trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; cat "$log"' EXIT
+            for i in {1..45}; do
+              if ! kill -0 "$pid" 2>/dev/null; then echo "Desktop exited before startup" >&2; exit 1; fi
+              if [ -s "$2/scout.db" ] && xdotool search --onlyvisible --name "^Quiver Scout$" >/dev/null 2>&1; then
+                echo "Native Linux desktop window opened and SQLite data initialized"
+                exit 0
+              fi
+              sleep 1
+            done
+            echo "Desktop did not show its window/data within 45 seconds" >&2
+            ls -la "$2"
+            xdotool search --onlyvisible --name ".*" getwindowname %@ || true
+            exit 1
+          SH
+          xvfb-run -a dbus-run-session -- bash -eu "$RUNNER_TEMP/scout-desktop-smoke.sh" "$PWD/src-tauri/target/release/quiver-scout" "$dir"
       - name: Test package
         uses: actions/upload-artifact@v4
         with:
