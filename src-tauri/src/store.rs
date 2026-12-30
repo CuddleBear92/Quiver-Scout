@@ -36,7 +36,10 @@ pub fn default_dir() -> PathBuf {
     if let Some(p) = std::env::var_os("QUIVER_SCOUT_HOME") {
         return PathBuf::from(p);
     }
-    current_portable_dir().unwrap_or_else(|| app_data_root().join("quiver-scout-testing"))
+    current_portable_dir().unwrap_or_else(|| app_data_root().join(
+        if option_env!("QUIVER_SCOUT_CHANNEL") == Some("stable") { "quiver-scout-rust" }
+        else { "quiver-scout-testing" }
+    ))
 }
 
 // Seed a new portable directory once, using an SQLite online backup rather than
@@ -45,7 +48,8 @@ pub fn import_portable_data(target: &Path, legacy: &Path) -> Result<()> {
     if target.exists() || !legacy.is_dir() {
         return Ok(());
     }
-    let parent = target.parent().context("Portable data folder has no parent")?;
+    let parent = target.parent().context("Data folder has no parent")?;
+    fs::create_dir_all(parent)?;
     let stage = tempfile::tempdir_in(parent)?;
     let db = legacy.join("scout.db");
     if db.exists() {
@@ -134,10 +138,16 @@ pub struct Store {
 }
 impl Store {
     pub fn open(dir: PathBuf) -> Result<Self> {
-        if !dir.exists() && current_portable_dir().as_ref() == Some(&dir) {
+        if !dir.exists()
+            && std::env::var_os("QUIVER_SCOUT_HOME").is_none()
+            && (current_portable_dir().as_ref() == Some(&dir)
+                || (option_env!("QUIVER_SCOUT_CHANNEL") == Some("stable") && dir == default_dir()))
+        {
             let root = app_data_root();
             let legacy = root.join("quiver-scout");
-            let source = if legacy.is_dir() { legacy } else { root.join("quiver-scout-testing") };
+            let installed = root.join("quiver-scout-rust");
+            let source = if installed.is_dir() && installed != dir { installed }
+                else if legacy.is_dir() { legacy } else { root.join("quiver-scout-testing") };
             import_portable_data(&dir, &source)
                 .with_context(|| format!("Could not migrate data from {} to {}", source.display(), dir.display()))?;
         }

@@ -35,6 +35,14 @@ fn selected_version(current: &Version, remote: &str) -> Result<Version, String> 
     Ok(version)
 }
 
+// The first Rust stable release is a manual upgrade. Only exact numbered
+// Rust tags are accepted when checking GitHub's public latest-release metadata.
+fn stable_release_version(tag: &str) -> Option<Version> {
+    let version = Version::parse(tag.strip_prefix("rust-v")?).ok()?;
+    (version.pre.is_empty() && version.build.is_empty() && tag == format!("rust-v{version}"))
+        .then_some(version)
+}
+
 // Notes and URLs in a feed are untrusted. Only install a versioned asset from
 // the project's dedicated Rust release namespace. Tauri verifies that the
 // signed payload itself is for this exact version, not just its URL.
@@ -102,6 +110,10 @@ mod desktop {
 
     fn installer() -> bool {
         use tauri::utils::{config::BundleType, platform::bundle_type};
+        if std::env::current_exe().ok().and_then(|exe| exe.parent().map(|p| p.join("portable.flag")))
+            .is_some_and(|flag| flag.is_file()) {
+            return false;
+        }
         matches!(
             bundle_type(),
             Some(BundleType::Nsis | BundleType::Msi | BundleType::AppImage | BundleType::App)
@@ -111,13 +123,13 @@ mod desktop {
     fn response(app: &AppHandle, status: &str, message: &str) -> Value {
         json!({
             "currentVersion": app.package_info().version.to_string(),
-            "channel": if CHANNEL == Some("testing") { "testing" } else { "preview" },
+            "channel": match CHANNEL { Some("stable") => "stable", Some("testing") => "testing", _ => "preview" },
             "available": false,
             "version": null,
             "notes": null,
             "date": null,
             "kind": if can_update() && installer() { "installer" } else { "manual" },
-            "releaseUrl": PREVIEW_PAGE,
+            "releaseUrl": if CHANNEL == Some("stable") { "https://github.com/CuddleBear92/Quiver-Scout/releases/latest" } else { PREVIEW_PAGE },
             "status": status,
             "message": message,
         })
@@ -151,6 +163,39 @@ mod desktop {
             .map_err(|e| e.to_string())
     }
 
+    async fn check_stable(app: &AppHandle, skipped: Option<&str>, manual: bool) -> Result<Value, String> {
+        // Metadata only. No unsigned artifact is downloaded or executed.
+        let client = reqwest::Client::builder()
+            .user_agent("QuiverScout-Rust")
+            .timeout(Duration::from_secs(15))
+            .build().map_err(|e| e.to_string())?;
+        let release = async {
+            client.get(format!("https://api.github.com/repos/{REPO}/releases/latest"))
+                .send().await?.error_for_status()?.json::<Value>().await
+        }.await;
+        let Ok(release) = release else {
+            return Ok(response(app, "feedUnavailable", "Could not check GitHub releases. Try again later."));
+        };
+        let Some(version) = release["tag_name"].as_str().and_then(stable_release_version) else {
+            return Ok(response(app, "feedUnavailable", "No public Rust release is available yet."));
+        };
+        if release["draft"] == true || release["prerelease"] == true {
+            return Ok(response(app, "feedUnavailable", "No public Rust stable release is available yet."));
+        }
+        if version <= app.package_info().version {
+            return Ok(response(app, "upToDate", "You're on the newest Quiver Scout release."));
+        }
+        let skipped = deferred(&version, skipped, manual);
+        let mut result = response(app, if skipped {"skipped"} else {"available"},
+            "A new Quiver Scout version is available. Download it from the release page; this build requires a manual update.");
+        result["available"] = json!(!skipped);
+        result["version"] = json!(version.to_string());
+        result["notes"] = release["body"].clone();
+        result["date"] = release["published_at"].clone();
+        result["releaseUrl"] = json!(release_url(&version));
+        Ok(result)
+    }
+
     /// Manual checks may re-offer a declined version. The caller saves
     /// skip_update_version/check_updates in the ordinary settings file.
     pub async fn check(
@@ -158,6 +203,9 @@ mod desktop {
         skipped: Option<&str>,
         manual: bool,
     ) -> Result<Value, String> {
+        if CHANNEL == Some("stable") && !cfg!(debug_assertions) {
+            return check_stable(app, skipped, manual).await;
+        }
         if CHANNEL != Some("testing") || cfg!(debug_assertions) {
             return Ok(response(app, "preview", "This is a branch-only test build. Get newer Rust previews from GitHub Actions; it will not install the old Python releases."));
         }
@@ -270,6 +318,14 @@ pub use desktop::{check, install};
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stable_metadata_accepts_only_numbered_rust_releases() {
+        assert_eq!(stable_release_version("rust-v0.2.2"), Some(Version::new(0, 2, 2)));
+        for tag in ["build-123", "v0.2.2", "rust-testing", "rust-v0.2.2-rc.1", "rust-v0.2.2+build", "rust-v02.2.2"] {
+            assert!(stable_release_version(tag).is_none(), "{tag}");
+        }
+    }
 
     #[test]
     fn only_explicit_signed_rust_testing_can_update() {

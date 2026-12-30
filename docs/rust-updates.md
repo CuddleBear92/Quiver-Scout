@@ -1,9 +1,12 @@
-# Rust Testing updates
+# Rust release and Testing updates
 
-A branch build is a preview, not an upgrade of the existing Python
-application. It has no self-update key and does not query the old
-`build-N` release feed. Help → Check for updates identifies such a build
-and directs you to GitHub Actions for newer Rust preview artifacts.
+The official Rust Stable build checks the public GitHub release metadata for
+a strictly newer numbered `rust-v<version>` tag. It opens the release page for
+manual downloads only and never installs unsigned executables. Old Python
+`build-N` releases remain available for rollback, but their update mechanism
+does not migrate to the Rust application. Branch previews remain isolated from
+the old updater. No stable signing key or automatic installation feed has been
+configured yet.
 
 For a **future published Rust Testing channel**:
 

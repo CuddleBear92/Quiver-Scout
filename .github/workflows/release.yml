@@ -1,66 +1,214 @@
-# Builds QuiverScout.exe and publishes it as a release, every time main changes (and from the Actions tab).
-#
-# Releases are tagged build-1, build-2, ...: the run number, one higher every run. The app compares that number with
-# its own (stamped into quiver_scout/_build.py here) to tell when there's a newer build.
-
-name: Build and release
-
+name: Build and release Rust/Tauri
 on:
   push:
-    branches: [main]
-    paths-ignore: ["**.md", "docs/**"]
+    branches: ["main", "dot/rust-tauri-rewrite"]
+    paths-ignore: ["docs/**", "**.md"]
   workflow_dispatch:
-
 permissions:
-  contents: write  # to create the release
-
+  contents: read
+env:
+  QUIVER_SCOUT_CHANNEL: stable
 concurrency:
-  group: release
+  group: rust-build-${{ github.ref }}
   cancel-in-progress: false
-
 jobs:
-  test:
+  core:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
         with:
-          python-version: "3.12"
-      - name: Test
-        run: python -m unittest discover -s tests
-
-  build:
-    needs: test  # no release when a test fails
-    runs-on: windows-latest
+          workspaces: src-tauri
+          shared-key: quiver-core
+      - name: Python baseline
+        run: python3 -m unittest discover -s tests
+      - name: Rust source parity, SQLite compatibility and updater policy
+        working-directory: src-tauri
+        run: cargo test --locked --no-default-features --tests
+      - name: Frontend syntax
+        run: |
+          node --input-type=module --check < ui/app.js
+          node --input-type=module --check < ui/constants.js
+      - name: Browser UI regression (10,000 catalog rows)
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/scout-ui-test" --no-save playwright@1.62.1
+          export NODE_PATH="$RUNNER_TEMP/scout-ui-test/node_modules"
+          if command -v google-chrome >/dev/null; then
+            export QUIVER_CHROMIUM_PATH="$(command -v google-chrome)"
+          else
+            "$RUNNER_TEMP/scout-ui-test/node_modules/.bin/playwright" install --with-deps chromium
+          fi
+          node tests/rust-ui-smoke.cjs
+  package:
+    needs: core
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            bundles: nsis
+          - os: ubuntu-22.04
+            platform: linux
+            bundles: deb,appimage
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
         with:
-          fetch-depth: 2  # the merge commit and what it merged, for the release notes
-
-      - uses: actions/setup-python@v5
+          node-version: "22"
+      - name: Linux webview dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev xvfb
+      - uses: Swatinem/rust-cache@v2
         with:
-          python-version: "3.12"
-
-      - name: Stamp the build number
+          workspaces: src-tauri
+          shared-key: quiver-preview-${{ matrix.platform }}
+      - name: Native core tests
+        working-directory: src-tauri
+        run: cargo test --locked --no-default-features --tests
+      - name: Build native desktop package
+        shell: bash
+        env:
+          CI: "true"
+        run: |
+          npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri build --bundles ${{ matrix.bundles }} -- --locked
+          cargo build --locked --release --no-default-features --bin quiver-scout-cli --manifest-path src-tauri/Cargo.toml
+      - name: CLI smoke test
         shell: bash
         run: |
-          printf '# Stamped by the release workflow.\nBUILD = %s\n' "${{ github.run_number }}" > quiver_scout/_build.py
-
-      - name: Build QuiverScout.exe
+          if [ "$RUNNER_OS" = Windows ]; then suffix=.exe; else suffix=; fi
+          bin="src-tauri/target/release/quiver-scout-cli$suffix"
+          "$bin" --version
+          "$bin" --data-dir "$RUNNER_TEMP/quiver-cli-smoke" export decisions "$RUNNER_TEMP/decisions.json"
+          test -s "$RUNNER_TEMP/decisions.json"
+      - name: Prepare and smoke-test portable Windows executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $portable = Join-Path $PWD 'portable'
+          New-Item -ItemType Directory $portable | Out-Null
+          Copy-Item 'src-tauri/target/release/quiver-scout.exe' "$portable/Quiver Scout.exe"
+          Copy-Item 'src-tauri/target/release/quiver-scout-cli.exe' "$portable/quiver-scout-cli.exe"
+          New-Item -ItemType File "$portable/portable.flag" | Out-Null
+          Copy-Item 'docs/portable-preview.txt' "$portable/README.txt"
+          # Test the exact packaged desktop EXE, using disposable legacy AppData.
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'quiver-legacy-appdata'
+          $legacy = Join-Path $env:APPDATA 'quiver-scout'
+          python -c "from quiver_scout.store import Store; import os; s=Store(); s.db.execute('INSERT INTO seen VALUES (?,?)',('legacy-title','2026-01-01')); s.db.commit(); s.db.close()"
+          if ($LASTEXITCODE -ne 0) { throw 'Legacy fixture creation failed' }
+          $before = (Get-FileHash "$legacy/scout.db").Hash
+          Set-Content -Encoding ascii "$legacy/decisions.json" '{"version":1,"decisions":{"legacy-title":{"list":"waiting","note":"migration smoke test"}}}'
+          $output = Join-Path $env:RUNNER_TEMP 'portable-decisions.json'
+          $process = Start-Process -FilePath "$portable/Quiver Scout.exe" -ArgumentList @('export', 'decisions', ('"' + $output + '"')) -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Portable EXE failed: $($process.ExitCode)" }
+          $data = Join-Path $portable 'Quiver-Scout-data'
+          if (!(Test-Path "$data/scout.db")) { throw 'Portable database missing' }
+          if ((Get-FileHash "$legacy/scout.db").Hash -ne $before) { throw 'Legacy database changed' }
+          if ((Get-Content -Raw $output | ConvertFrom-Json).decisions.'legacy-title'.note -ne 'migration smoke test') { throw 'Legacy decisions missing' }
+          python -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); assert c.execute('SELECT first_seen FROM seen WHERE key=?',('legacy-title',)).fetchone()==('2026-01-01',)" "$data/scout.db"
+          if ($LASTEXITCODE -ne 0) { throw 'Legacy database contents missing' }
+          # Test the installed executable's default data path as well (no marker).
+          $installed = Join-Path $env:RUNNER_TEMP 'quiver-installed'
+          New-Item -ItemType Directory $installed | Out-Null
+          Copy-Item "$portable/Quiver Scout.exe" "$installed/Quiver Scout.exe"
+          $process = Start-Process -FilePath "$installed/Quiver Scout.exe" -ArgumentList @('export', 'decisions', ('"' + $output + '"')) -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Installed EXE failed: $($process.ExitCode)" }
+          $installedData = Join-Path $env:APPDATA 'quiver-scout-rust'
+          if (!(Test-Path "$installedData/scout.db")) { throw 'Installed database missing' }
+          if ((Get-Content -Raw $output | ConvertFrom-Json).decisions.'legacy-title'.note -ne 'migration smoke test') { throw 'Installed legacy decisions missing' }
+          if ((Get-FileHash "$legacy/scout.db").Hash -ne $before) { throw 'Legacy database changed' }
+          # Ensure fixtures and migrated test data are never included in the artifact.
+          Remove-Item -Recurse -Force $data
+      - name: Portable Windows test package
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Quiver-Scout-Rust-Windows-portable
+          if-no-files-found: error
+          path: portable/*
+      - name: Launch native Linux desktop
+        if: runner.os == 'Linux'
         shell: bash
         run: |
-          python -m pip install --disable-pip-version-check pyinstaller==6.11.1
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name QuiverScout \
-            --icon quiver_scout/assets/icon.ico --add-data "quiver_scout/assets;quiver_scout/assets" "Quiver Scout.pyw"
+          dir="$RUNNER_TEMP/quiver-desktop-smoke"
+          mkdir -p "$dir"
+          printf '{"check_updates":false}' > "$dir/settings.json"
+          set +e
+          xvfb-run -a timeout 12s src-tauri/target/release/quiver-scout --data-dir "$dir" > "$RUNNER_TEMP/scout-desktop.log" 2>&1
+          code=$?
+          set -e
+          cat "$RUNNER_TEMP/scout-desktop.log"
+          test "$code" -eq 124
+          test -s "$dir/scout.db"
+      - name: Test package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Quiver-Scout-Rust-${{ matrix.platform }}-packages
+          if-no-files-found: error
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/appimage/*.AppImage
+            src-tauri/target/release/quiver-scout-cli.exe
+            src-tauri/target/release/quiver-scout-cli
 
-      - name: Publish the release
+  assemble:
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+      - name: Assemble and verify release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir release
+          (cd packages/Quiver-Scout-Rust-Windows-portable && zip -q "$GITHUB_WORKSPACE/release/QuiverScout-windows-x64-portable.zip" 'Quiver Scout.exe' quiver-scout-cli.exe portable.flag README.txt)
+          unzip -t release/QuiverScout-windows-x64-portable.zip
+          cp packages/Quiver-Scout-Rust-windows-packages/bundle/nsis/*.exe release/QuiverScout-windows-x64-setup.exe
+          cp packages/Quiver-Scout-Rust-linux-packages/bundle/appimage/*.AppImage release/QuiverScout-linux-x64.AppImage
+          cp packages/Quiver-Scout-Rust-linux-packages/bundle/deb/*.deb release/QuiverScout-linux-x64.deb
+          cp packages/Quiver-Scout-Rust-linux-packages/quiver-scout-cli release/QuiverScout-linux-x64-cli
+          (cd release && sha256sum QuiverScout-* > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Quiver-Scout-release-assets
+          path: release/*
+          if-no-files-found: error
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: assemble
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Quiver-Scout-release-assets
+          path: release
+      - name: Publish immutable versioned release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # A merged pull request's notes are its branch's commit message, not "Merge pull request #N".
-          if git rev-parse -q --verify HEAD^2 >/dev/null; then git log -1 --format=%B HEAD^2; else git log -1 --format=%B; fi > notes.txt
-          gh release create "build-${{ github.run_number }}" dist/QuiverScout.exe \
-            --title "Build ${{ github.run_number }}" \
-            --notes-file notes.txt \
-            --target "${{ github.sha }}"
+          set -euo pipefail
+          version="$(python3 -c 'import json; print(json.load(open("src-tauri/tauri.conf.json"))["version"])')"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="rust-v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; bump the Cargo and Tauri versions before publishing again." >&2
+            exit 1
+          fi
+          (cd release && sha256sum -c SHA256SUMS.txt)
+          gh release create "$tag" release/* --title "Quiver Scout $version" --notes-file "docs/releases/$version.md" --target "$GITHUB_SHA" --latest

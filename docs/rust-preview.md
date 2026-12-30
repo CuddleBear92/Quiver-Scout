@@ -13,9 +13,9 @@ Install Rust/Tauri's native prerequisites. From the repository root:
 npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri build
 cargo test --manifest-path src-tauri/Cargo.toml --no-default-features --locked --tests
 ```
-The branch-only Rust preview workflow uploads a standalone Windows portable ZIP, Windows NSIS and Linux desktop packages
-and the standalone command-line executable, without publishing releases or changing
-the legacy updater feed. The built-in updater is channel-isolated and intentionally
+The test and release workflow uploads a standalone Windows portable ZIP, Windows NSIS and Linux desktop packages
+and the standalone command-line executable, without publishing releases from branches or changing
+legacy release assets. The built-in updater is channel-isolated and intentionally
 manual for unsigned preview artifacts (see [rust-updates.md](rust-updates.md)).
 
 ## Data and testing

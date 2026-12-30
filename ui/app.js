@@ -69,8 +69,7 @@ let settings = {},
   busy = false,
   currentLists = {},
   allLists = {},
-  candidateByKey = new Map(),
-  quiverByKey = new Map();
+  candidateByKey = new Map();
 let filters = { source: new Set(), platform: new Set(), system: new Set() },
   filterOptions = { source: [], platform: [], system: [] },
   filterAll = { source: true, platform: true, system: true };
@@ -83,8 +82,7 @@ let updateInfo = null,
   menuOwner = null,
   lastSnapshotAt = 0,
   snapshotPending = null;
-let activeRows = new Map(),
-  tablePositions = new Map();
+const tablePositions = new Map();
 const selectionByTab = new Map();
 function list(x) {
   if (Array.isArray(x)) return x;
@@ -349,7 +347,6 @@ function prepare() {
   const quiver = asArray(snapshot.quiver).map((q) =>
     normalizeQuiver({ ...q, also_on: q.also_on || alsoByKey.get(q.key) })
   );
-  quiverByKey = new Map(quiver.map((q) => [q.key, q]));
   allLists = Object.fromEntries(Object.keys(TABS).map((k) => [k, []]));
   allLists.log = [];
   for (const c of rows)
@@ -763,7 +760,14 @@ class Grid {
     this.change();
   }
   change() {
-    this.renderBody();
+    // Retain mounted rows on a selection-only change. Replacing the click
+    // target here prevents WebView from recognizing a subsequent double-click.
+    for (const tr of this.body?.querySelectorAll('tr[data-index]') || []) {
+      const row = this.rows[Number(tr.dataset.index)];
+      const selected = this.selection.has(row.id);
+      tr.classList.toggle('selected', selected);
+      tr.setAttribute('aria-selected', String(selected));
+    }
     this.select?.();
   }
   scrollTo(i) {
@@ -810,10 +814,12 @@ class Grid {
     this.renderBody();
   }
   reset() {
-    for (const k of ['hidden_columns', 'column_widths', 'column_order']) {
-      if (settings[k]) delete settings[k][this.tab];
-    }
-    queueSettings();
+    // Settings are merged recursively by the backend. Missing keys would
+    // leave old preferences on disk, so write defaults explicitly.
+    const columns = this.tab === 'xaccounts' ? ACCOUNT_COLUMNS : TABS[this.tab][1];
+    setSaved('hidden_columns', this.tab, DEFAULT_HIDDEN[this.tab] || []);
+    setSaved('column_order', this.tab, []);
+    setSaved('column_widths', this.tab, Object.fromEntries(columns.map((c) => [c, COL[c][1]])));
     this.renderHeader();
     this.renderBody();
   }
@@ -1032,6 +1038,7 @@ function installSnapshot(data) {
     twitter: incoming.twitter || { accounts: incoming.accounts || {}, posts: incoming.posts || [] }
   };
   if (!settingsDirty && !saving) settings = { ...snapshot.settings };
+  if (snapshot.version) $('version').textContent = 'Version ' + snapshot.version;
   document.documentElement.dataset.theme = settings.theme || 'system';
   prepare();
   applyFilters();
@@ -1904,7 +1911,7 @@ function textField(label, value = '', hint = '') {
   w.append(i);
   return [w, i];
 }
-function checkField(label, on, hint) {
+function checkField(label, on) {
   let w = el('label', 'check'),
     i = el('input');
   i.type = 'checkbox';
@@ -2011,11 +2018,11 @@ async function settingsDialog() {
   );
   share.append(nameWrap);
   share.append(
-    el('h3', '', 'Preview data isolation'),
+    el('h3', '', 'Data and migration'),
     el(
       'p',
       'hint',
-      'This Rust/Tauri test build uses a separate data folder to protect the existing client. Import a copy of decisions or taken-down lists using File → Import. To explicitly open another data folder, set QUIVER_SCOUT_HOME or launch with --data-dir. Do not run both clients against the same writable folder at the same time.'
+      'Quiver Scout keeps its own data folder. On first launch it can migrate your old library, leaving the original intact. Import decisions or taken-down lists using File → Import. To use a different data folder, set QUIVER_SCOUT_HOME or launch with --data-dir. Do not run two clients against the same writable folder at the same time.'
     )
   );
   let folder = el('button', '', 'Open data folder');
@@ -2214,7 +2221,7 @@ function about() {
   let info = el(
     'p',
     '',
-    'Quiver Scout finds recomps and ports listed on other sites that Quiver Launcher does not have yet. Rust/Tauri preview, separate data folder.'
+    'Quiver Scout finds recomps and ports listed on other sites that Quiver Launcher does not have yet. Native Rust/Tauri desktop application.'
   );
   body.append(
     el('h3', '', updateInfo?.currentVersion ? 'Version ' + updateInfo.currentVersion : 'Quiver Scout'),
@@ -2245,7 +2252,9 @@ async function checkUpdates(manual = true) {
       let body = el('div', 'form-stack');
       body.append(el('p', '', info.message || 'You are using the latest build.'));
       if (info.channel) body.append(el('p', 'hint', 'Channel: ' + info.channel));
-      showDialog('Updates', body, [['Close', closeDialog, true]]);
+      const buttons = info.releaseUrl ? [['Release page ↗', () => openUrls([info.releaseUrl])]] : [];
+      buttons.push(['Close', closeDialog, true]);
+      showDialog('Updates', body, buttons);
     }
   } catch (e) {
     if (manual) notify('Update check failed: ' + e, true);

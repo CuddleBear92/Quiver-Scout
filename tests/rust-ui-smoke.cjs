@@ -58,6 +58,7 @@ const path = require('node:path');
       },
     );
     const snap = {
+      version: '0.2.2',
       rows,
       quiver: [
         {
@@ -77,7 +78,7 @@ const path = require('node:path');
           link: { status: 'gone', checked: '2026-12-29' },
         },
       ],
-      settings: { theme: 'dark', twitter_accounts: ['Sample'], check_updates: true },
+      settings: { theme: 'dark', twitter_accounts: ['Sample'], check_updates: false },
       stats: { refreshed_at: '2026-12-29' },
       logs: ['Started', 'Done'],
       twitter: {
@@ -97,6 +98,14 @@ const path = require('node:path');
         ],
       },
     };
+    function mergeSettings(target, incoming) {
+      for (const [key, value] of Object.entries(incoming)) {
+        if (value && !Array.isArray(value) && typeof value === 'object' &&
+            target[key] && !Array.isArray(target[key]) && typeof target[key] === 'object') {
+          mergeSettings(target[key], value);
+        } else target[key] = structuredClone(value);
+      }
+    }
     window.calls = [];
     window.__TAURI__ = {
       event: { listen: async () => () => {} },
@@ -107,7 +116,7 @@ const path = require('node:path');
             case 'snapshot':
               return structuredClone(snap);
             case 'save_settings':
-              snap.settings = structuredClone(payload.settings);
+              mergeSettings(snap.settings, payload.settings);
               return {};
             case 'decision':
               for (const c of rows.filter((r) => payload.keys.includes(r.key))) {
@@ -123,11 +132,12 @@ const path = require('node:path');
               return structuredClone(snap);
             case 'update_check':
               return {
-                currentVersion: '0.3.0-preview',
-                channel: 'preview',
+                currentVersion: '0.2.2',
+                channel: 'stable',
                 available: false,
-                status: 'preview',
-                message: 'Preview build',
+                status: 'upToDate',
+                message: 'Newest build',
+                releaseUrl: 'https://github.com/CuddleBear92/Quiver-Scout/releases/latest',
               };
             case 'tokens_status':
               return { github: { configured: true }, gitlab: { configured: false } };
@@ -167,6 +177,17 @@ const path = require('node:path');
     await page.locator('#project-table tr.row').count(),
   );
   assert((await page.locator('#project-table tr.row').count()) < 100);
+  assert((await page.locator('#version').textContent()).includes('0.2.2'));
+  assert.equal(await page.evaluate(() => window.calls.filter(c => c.action === 'update_check').length), 0);
+  await page.locator('#version').click();
+  await page.locator('#modal-footer button').filter({hasText:'Release page'}).click();
+  await page.waitForFunction(() => window.calls.some(c => c.action === 'open_url' && c.payload.url.endsWith('/releases/latest')));
+  await page.locator('#modal-footer button').filter({hasText:'Close'}).click();
+  // Use real mouse double-clicks: replacing the first-click target would
+  // suppress the second click's native dblclick event.
+  await page.locator('#project-table tr.row').first().dblclick();
+  await page.waitForFunction(() => window.calls.some(c => c.action === 'open_url' &&
+    c.payload.url === 'https://github.com/demo/repo0'));
   await page.locator('#project-table').evaluate((n) => (n.scrollTop = 220000));
   await page.waitForFunction(
     () => Number(document.querySelector('#project-table tr.row')?.dataset.index) > 6500,
@@ -203,6 +224,22 @@ const path = require('node:path');
   await page.locator('#menu-layer label').filter({ hasText: 'Version' }).locator('input').click();
   assert.equal(await page.locator('#project-table th').filter({ hasText: 'Version' }).count(), 0);
   await page.keyboard.press('Escape');
+  // The native store merges settings recursively, so Reset must explicitly
+  // persist defaults rather than merely deleting a key in memory.
+  await page.waitForFunction(() => window.calls.some(c => c.action === 'save_settings' &&
+    c.payload.settings.hidden_columns?.missing?.includes('version')));
+  await page.locator('#columns-btn').click();
+  await page.locator('#menu-layer button').filter({ hasText: 'Reset columns' }).click();
+  await page.waitForFunction(() => {
+    const saves = window.calls.filter(c => c.action === 'save_settings');
+    const defaults = saves.at(-1)?.payload.settings;
+    return defaults?.column_widths?.missing?.title > 0 && !defaults.hidden_columns.missing.includes('version');
+  });
+  await page.locator('#refresh-btn').click();
+  await page.waitForFunction(() => window.calls.some(c => c.action === 'refresh') &&
+    !document.getElementById('refresh-btn').disabled);
+  assert.equal(await page.locator('#project-table th').filter({ hasText: 'Version' }).count(), 1);
+
   await page.locator('#tabs button[data-tab=twitter]').click();
   assert((await page.locator('#accounts-table tr.row').textContent()).includes('@Sample'));
   assert((await page.locator('#project-table tr.row').textContent()).includes('Synthetic post'));

@@ -3087,7 +3087,7 @@ dependencies = [
 
 [[package]]
 name = "quiver-scout"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3102,7 +3102,6 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
- "sha2 0.10.9",
  "tauri",
  "tauri-build",
  "tauri-plugin-clipboard-manager",

@@ -4,8 +4,6 @@ A maintainer tool for the [Quiver Launcher](https://quiverlauncher.com) catalog.
 reads the recomp and port listings on other sites, matches them by repository, and shows what Quiver is missing.
 Then you can open each one, wait for the ones that aren't ready, and blacklist those that don't belong.
 
-![Quiver Scout](docs/screenshot.png)
-
 ## What it reads
 
 | Source | How | After the first refresh |
@@ -35,7 +33,7 @@ like a repository (`site/owner/name`) are checked, each site once; sites that ar
 days, and sites that didn't answer after a day. A project on a Forgejo/Gitea site goes to Missing, not Other sites.
 
 Platforms and methods are written one way whichever site they come from: `ps2`, `PS2` and `PlayStation 2` are all
-*PlayStation 2*, `gba` is *Game Boy Advance*, `x360` is *Xbox 360* (see `quiver_scout/names.py`).
+*PlayStation 2*, `gba` is *Game Boy Advance*, `x360` is *Xbox 360* (see `src-tauri/assets/names.json`).
 
 Projects are matched by repository, whatever form the link takes: `https://GitHub.com/Owner/Repo.git`,
 `github.com/owner/repo/releases/tag/v1` and `http://www.github.com/owner/repo/` are the same project. GitLab
@@ -43,37 +41,27 @@ subgroups, Codeberg and other Gitea/Forgejo hosts, and project sites that aren't
 
 ## Download
 
-On Windows, download **QuiverScout.exe** from the
-[latest release](https://github.com/CuddleBear92/quiver-scout/releases/latest) and run it. Nothing to install, no
-Python needed. Windows SmartScreen may warn about an unknown publisher the first time: *More info → Run anyway*.
+Get the current Rust/Tauri build from [GitHub Releases](https://github.com/CuddleBear92/Quiver-Scout/releases/latest).
 
-It looks for a newer build each time it starts (and from **Help → Check for updates…**). When there is one, it shows
-what changed and offers to download it: it checks the download against the SHA-256 GitHub lists, swaps it in and
-restarts. Say no and it doesn't ask again until the build after. **Settings → API keys** can turn the check off.
+- **Windows portable:** extract `QuiverScout-windows-x64-portable.zip` into a writable folder. Run `Quiver Scout.exe` and leave `portable.flag` beside it. No Python or installer needed; Windows WebView2 is required.
+- **Windows installer:** use `QuiverScout-windows-x64-setup.exe`.
+- **Linux:** use the AppImage or Debian package.
+
+Close the old Python client first. The Rust app automatically imports the old database and settings on first launch into its own data folder. Existing portable data is never overwritten. The previous Python releases remain available for rollback.
+
+The initial Rust upgrade and subsequent unsigned packages require manual installation. **Help → Check for updates** detects newer numbered Rust releases and links to their release pages; it never runs an unsigned download. Signed automatic updates can be enabled separately after the signing key and release feed are configured.
 
 ## Run it from source
 
-It needs Python 3.9 or later and nothing else. On Windows, the python.org installer includes Tkinter, which the
-window uses. On Linux you may need your distribution's `python3-tk` package.
+Install Rust and Tauri's native build prerequisites, then:
 
-```bash
+```sh
 git clone https://github.com/CuddleBear92/Quiver-Scout
-```
-
-```bash
 cd Quiver-Scout
+npm exec --yes --package=@tauri-apps/cli@2.13.0 -- tauri dev
 ```
 
-```bash
-python -m quiver_scout
-```
-
-On Windows you can also double-click `Quiver Scout.pyw`. Or install it, which adds `quiver-scout` and
-`quiver-scout-gui` commands:
-
-```bash
-pip install .
-```
+The original Python implementation remains as a compatibility test oracle; neither Python nor Tkinter is part of the new application package.
 
 ## The window
 
@@ -161,7 +149,7 @@ cleanly: *Part of a launcher*, *Decent official PC port available*, *Low quality
 not a port*, *Needs pirated or bundled game files*, *Fork or duplicate of another project*, *Not a game (engine,
 library, tool)*, *Abandoned, never released*, *Unsafe (malware or suspicious files)* and *Other*. The dialog offers
 them with keys 1–9 and 0, plus an optional note; right-click has *Blacklist for…* with each one in one click. On the
-Blacklist tab, *Change reason…* changes it. The list is `BLACKLIST_REASONS` in `quiver_scout/decisions.py`.
+Blacklist tab, *Change reason…* changes it. The list is `BLACKLIST_REASONS` in the decision settings.
 
 Right-click a row for the same actions, including *Wait for…* with each reason in one click. After waiting or
 blacklisting, the selection moves to the next row, so you can work down a list from the keyboard.
@@ -316,14 +304,14 @@ synced folder.
 ## Command line
 
 ```bash
-python -m quiver_scout quiver-csv quiver-catalog.csv
+quiver-scout-cli quiver-csv quiver-catalog.csv
 ```
 
 writes Quiver's catalog: title, game, url, provider, slug, developer, type, added, latest release, version and Quiver
 page.
 
 ```bash
-python -m quiver_scout missing missing.csv --refresh
+quiver-scout-cli missing missing.csv --refresh
 ```
 
 refreshes and writes the projects Quiver is missing. `--list other`, `--list taken`, `--list waiting`,
@@ -331,13 +319,13 @@ refreshes and writes the projects Quiver is missing. `--list other`, `--list tak
 refresh. Every list has `link`, `link_checked` and `moved_to` columns.
 
 ```bash
-python -m quiver_scout check-links
+quiver-scout-cli check-links
 ```
 
 checks the links that are new or due; `--all` checks every one again.
 
 ```bash
-python -m quiver_scout refresh
+quiver-scout-cli refresh
 ```
 
 only refreshes, for running on a schedule. `--full` reads everything again.
@@ -351,9 +339,7 @@ your name) and **API keys**.
 **Quiver CSV**: when Quiver's admins export the catalog, pick the file here. It needs a URL column (`url`,
 `repository`, `repo`, `source` or similar), and uses `title`, `game` and `slug` columns when it has them.
 
-Everything lives in one folder (File → Open data folder): `%APPDATA%\quiver-scout` on Windows,
-`~/Library/Application Support/quiver-scout` on macOS, `~/.local/share/quiver-scout` on Linux. `--data-dir` or
-the `QUIVER_SCOUT_HOME` environment variable puts it somewhere else.
+Application data lives in one folder (File → Open data folder). Portable installations use `Quiver-Scout-data` beside the executable; installed Rust releases use `%APPDATA%\quiver-scout-rust` on Windows or the equivalent platform data folder. On first launch, an existing legacy `quiver-scout` folder is copied using SQLite's backup API, with the earlier testing folder as fallback. Shared lists are copied locally so the originals are not changed; reconfigure shared paths if desired. `--data-dir` and `QUIVER_SCOUT_HOME` override the default.
 
 | File | What |
 | --- | --- |
@@ -363,31 +349,24 @@ the `QUIVER_SCOUT_HOME` environment variable puts it somewhere else.
 | `tokens.json` | GitHub and GitLab tokens. Never share it. |
 | `scout.db` | SQLite: each source's items (table `items`), pages already read (`pages`), the ETag or Last-Modified of each catalog file (`http_cache`), when each project was first seen (`seen`), and each link's last check (`links`) |
 
-Version 0.1's `snapshot.json`, `seen.json`, cache and `blacklist.json` are moved in on first start; nothing is read
-again.
+Older JSON caches and blacklist data are imported when no SQLite database is present; source files are preserved.
 
 ## Adding a site
 
-Each site is a module in `quiver_scout/sources/` with a `fetch(ctx)` that returns `Item`s (a project URL, its name
-and game, its page on that site, and any dates it knows). `ctx.json(url)` downloads a file only when it changed. Add
-it to `EXTERNAL` in `sources/__init__.py` and to `_fetch_one` in `engine.py`.
+The Rust site adapters are in `src-tauri/src/sources.rs` and `twitter.rs`; the common conditional HTTP cache is in `net.rs`.
 
 ## Releases
 
-`.github/workflows/release.yml` makes a release every time `main` changes (and from **Actions → Build and release →
-Run workflow**): it runs the tests on Linux, builds `QuiverScout.exe` with PyInstaller on Windows, and publishes it as
-a release tagged `build-N`, N being the run number, one higher every time. The build number is stamped into the exe
-(`quiver_scout/_build.py`, which is 0 in the source), and that's what the app compares to tell when there's a newer
-one; builds are just numbered, Build 1, Build 2, and so on. The release notes are the merged branch's commit
-message. The exe gets the arrowhead icon in `quiver_scout/assets` (drawn by `tools/make_icon.py`, which needs
-Pillow; the app doesn't). Changes to Markdown files and `docs/` alone don't
-make a release.
+The [Build and release Rust/Tauri](.github/workflows/release.yml) workflow runs native tests and creates test packages on the rewrite branch. Only main can publish a versioned `rust-v<version>` release, once all platform packages pass. Update the Cargo/Tauri version and add the corresponding release notes in `docs/releases/` for each release. See [Rust update policy](docs/rust-updates.md) for signing details.
 
 ## Tests
 
 ```bash
+cargo test --manifest-path src-tauri/Cargo.toml --locked --no-default-features --tests
 python -m unittest discover -s tests
 ```
+
+The Python tests are retained solely as a legacy compatibility baseline.
 
 ## License
 

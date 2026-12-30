@@ -304,7 +304,7 @@ pub fn snapshot(store: &Store) -> Result<Value> {
             .then_with(|| s(&b["id"]).cmp(s(&a["id"])))
     });
     Ok(
-        json!({"rows":rows,"quiver":q,"settings":store.settings()?,"stats":stats,"logs":store.meta("log")?,"twitter":{"accounts":store.meta("twitter_status")?,"posts":posts},"data_dir":store.dir.to_string_lossy()}),
+        json!({"version":env!("CARGO_PKG_VERSION"),"rows":rows,"quiver":q,"settings":store.settings()?,"stats":stats,"logs":store.meta("log")?,"twitter":{"accounts":store.meta("twitter_status")?,"posts":posts},"data_dir":store.dir.to_string_lossy()}),
     )
 }
 pub fn refresh(ctx: &Context) -> Result<Value> {

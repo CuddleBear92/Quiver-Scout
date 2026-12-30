@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Quiver Scout",
-  "version": "0.2.1",
-  "identifier": "com.cuddlebear.quiver-scout.testing",
+  "version": "0.2.2",
+  "identifier": "com.cuddlebear.quiver-scout",
   "build": {
     "frontendDist": "../ui"
   },
@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Quiver Scout \u2014 Testing",
+        "title": "Quiver Scout",
         "width": 1220,
         "height": 800,
         "minWidth": 720,
